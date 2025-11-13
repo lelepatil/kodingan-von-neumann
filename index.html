@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi Sistem Von Neumann</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 100%);
+            color: #e0e0e0;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .main-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 20px;
+            background: rgba(0, 255, 255, 0.05);
+            border-radius: 20px;
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 255, 255, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #00f5ff, #00d4ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #a0a0a0;
+            font-size: 0.9rem;
+        }
+
+        .architecture {
+            flex: 1;
+            position: relative;
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr;
+            grid-template-rows: auto 1fr auto auto;
+            gap: 40px;
+            padding: 40px;
+            background: rgba(10, 10, 30, 0.5);
+            border-radius: 20px;
+            border: 1px solid rgba(0, 255, 255, 0.1);
+        }
+
+        .component {
+            background: rgba(0, 20, 40, 0.8);
+            border: 2px solid rgba(0, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .component.active {
+            border-color: #00f5ff;
+            box-shadow: 0 0 40px rgba(0, 245, 255, 0.5);
+            background: rgba(0, 40, 60, 0.9);
+        }
+
+        .component h3 {
+            color: #00f5ff;
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .cpu {
+            grid-column: 2;
+            grid-row: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .cpu-section {
+            background: rgba(0, 50, 80, 0.5);
+            padding: 15px;
+            border-radius: 15px;
+            border: 1px solid rgba(0, 255, 255, 0.2);
+        }
+
+        .cpu-section h4 {
+            color: #00d4ff;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .register {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: rgba(0, 100, 150, 0.2);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+        }
+
+        .register span:first-child {
+            color: #00f5ff;
+            font-weight: 600;
+        }
+
+        .register span:last-child {
+            color: #fff;
+            font-family: 'Courier New', monospace;
+        }
+
+        .memory {
+            grid-column: 2;
+            grid-row: 1;
+        }
+
+        .input {
+            grid-column: 1;
+            grid-row: 2;
+        }
+
+        .output {
+            grid-column: 3;
+            grid-row: 2;
+        }
+
+        .secondary-storage {
+            grid-column: 2;
+            grid-row: 4;
+        }
+
+        .bus-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .bus {
+            position: absolute;
+            stroke: rgba(0, 255, 255, 0.4);
+            stroke-width: 2;
+            fill: none;
+            stroke-dasharray: 5, 5;
+        }
+
+        .token {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #00f5ff;
+            border-radius: 50%;
+            box-shadow: 0 0 20px rgba(0, 245, 255, 0.8);
+            opacity: 0;
+            transition: all 0.5s ease-in-out;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            padding: 20px;
+            background: rgba(0, 255, 255, 0.05);
+            border-radius: 20px;
+            border: 1px solid rgba(0, 255, 255, 0.2);
+        }
+
+        .btn {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, rgba(0, 245, 255, 0.2), rgba(0, 212, 255, 0.2));
+            border: 2px solid #00f5ff;
+            border-radius: 12px;
+            color: #00f5ff;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            background: linear-gradient(135deg, rgba(0, 245, 255, 0.4), rgba(0, 212, 255, 0.4));
+            box-shadow: 0 0 30px rgba(0, 245, 255, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .info-panel {
+            width: 400px;
+            background: rgba(10, 10, 30, 0.8);
+            border-radius: 20px;
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            padding: 20px;
+            overflow-y: auto;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .phase-tracker {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .phase-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 15px;
+            background: rgba(0, 50, 80, 0.3);
+            border-radius: 12px;
+            border: 2px solid rgba(0, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .phase-item.active {
+            background: rgba(0, 245, 255, 0.2);
+            border-color: #00f5ff;
+            box-shadow: 0 0 20px rgba(0, 245, 255, 0.3);
+        }
+
+        .phase-item.completed {
+            background: rgba(0, 200, 100, 0.2);
+            border-color: rgba(0, 200, 100, 0.5);
+        }
+
+        .phase-number {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(0, 255, 255, 0.2);
+            border: 2px solid rgba(0, 255, 255, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: #00d4ff;
+            flex-shrink: 0;
+        }
+
+        .phase-item.active .phase-number {
+            background: #00f5ff;
+            color: #000;
+            box-shadow: 0 0 15px rgba(0, 245, 255, 0.6);
+        }
+
+        .phase-item.completed .phase-number {
+            background: rgba(0, 200, 100, 0.8);
+            border-color: #00c864;
+            color: #000;
+        }
+
+        .phase-content {
+            flex: 1;
+        }
+
+        .phase-title {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: #00f5ff;
+            margin-bottom: 4px;
+        }
+
+        .phase-item.active .phase-title {
+            color: #fff;
+        }
+
+        .phase-desc {
+            font-size: 0.75rem;
+            color: #a0a0a0;
+            line-height: 1.4;
+        }
+
+        .phase-item.active .phase-desc {
+            color: #d0d0d0;
+        }
+
+        .phase-icon {
+            font-size: 1.2rem;
+        }
+
+        .info-section {
+            margin-bottom: 25px;
+        }
+
+        .info-section h3 {
+            color: #00f5ff;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .info-item {
+            background: rgba(0, 50, 80, 0.5);
+            padding: 10px 15px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            border: 1px solid rgba(0, 255, 255, 0.1);
+            font-size: 0.85rem;
+        }
+
+        .info-item strong {
+            color: #00d4ff;
+            display: inline-block;
+            min-width: 80px;
+        }
+
+        .status {
+            background: rgba(0, 245, 255, 0.1);
+            padding: 15px;
+            border-radius: 12px;
+            border: 2px solid #00f5ff;
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #00f5ff;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 0 20px rgba(0, 245, 255, 0.2);
+        }
+
+        .memory-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+        }
+
+        .memory-addr {
+            color: #00d4ff;
+        }
+
+        .memory-value {
+            color: #fff;
+        }
+
+        @media (max-width: 1200px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .info-panel {
+                width: 100%;
+                max-height: 300px;
+            }
+
+            .architecture {
+                grid-template-columns: 1fr 1fr;
+                grid-template-rows: auto auto auto auto;
+                gap: 20px;
+                padding: 20px;
+            }
+
+            .cpu {
+                grid-column: 1 / -1;
+                grid-row: 2;
+            }
+
+            .memory {
+                grid-column: 1 / -1;
+                grid-row: 1;
+            }
+
+            .input {
+                grid-column: 1;
+                grid-row: 3;
+            }
+
+            .output {
+                grid-column: 2;
+                grid-row: 3;
+            }
+
+            .secondary-storage {
+                grid-column: 1 / -1;
+                grid-row: 4;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.5rem;
+            }
+
+            .btn {
+                padding: 10px 20px;
+                font-size: 0.9rem;
+            }
+
+            .architecture {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+
+            .cpu, .memory, .input, .output, .secondary-storage {
+                grid-column: 1;
+            }
+
+            .memory {
+                grid-row: 1;
+            }
+
+            .cpu {
+                grid-row: 2;
+            }
+
+            .input {
+                grid-row: 3;
+            }
+
+            .output {
+                grid-row: 4;
+            }
+
+            .secondary-storage {
+                grid-row: 5;
+            }
+        }
+
+        .arrow {
+            position: absolute;
+            pointer-events: none;
+        }
+
+        .arrow-line {
+            stroke: rgba(0, 255, 255, 0.5);
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+
+        .bus-label {
+            position: absolute;
+            background: rgba(0, 245, 255, 0.1);
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            color: #00f5ff;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="main-area">
+            <div class="header">
+                <h1>🖥️ Simulasi Arsitektur Von Neumann</h1>
+                <p>Visualisasi interaktif siklus Fetch-Decode-Execute-Writeback</p>
+                <p style="font-size: 0.8rem; margin-top: 8px; color: #888;">
+                    Keyboard: Space (Play), → (Step), R (Reset), L (Load), S (Save)
+                </p>
+            </div>
+
+            <div class="architecture" id="architecture">
+                <div class="component memory" id="memory">
+                    <h3>📦 Main Memory (RAM)</h3>
+                    <div class="info-item">Program & Data Storage</div>
+                    <div class="info-item" style="font-size: 0.75rem; color: #888;">Volatile, akses cepat</div>
+                </div>
+
+                <div class="component cpu" id="cpu">
+                    <h3>⚙️ Central Processing Unit</h3>
+                    
+                    <div class="cpu-section">
+                        <h4>Control Unit</h4>
+                        <div class="register">
+                            <span>PC:</span>
+                            <span id="pc-display">0x00</span>
+                        </div>
+                        <div class="register">
+                            <span>IR:</span>
+                            <span id="ir-display">-</span>
+                        </div>
+                    </div>
+
+                    <div class="cpu-section">
+                        <h4>ALU & Register</h4>
+                        <div class="register">
+                            <span>ACC:</span>
+                            <span id="acc-display">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="component input" id="input">
+                    <h3>⌨️ Input Device</h3>
+                    <div class="info-item">Keyboard: Space, →, R</div>
+                    <div class="info-item" style="font-size: 0.75rem; color: #888;">Masukan data/perintah</div>
+                </div>
+
+                <div class="component output" id="output">
+                    <h3>🖥️ Output Device</h3>
+                    <div class="info-item" id="output-display">Menunggu...</div>
+                    <div class="info-item" style="font-size: 0.75rem; color: #888;">Tampilkan hasil</div>
+                </div>
+
+                <div class="component secondary-storage" id="secondary">
+                    <h3>💿 Secondary Storage</h3>
+                    <div class="info-item">Hard Disk / SSD</div>
+                    <div class="info-item" style="font-size: 0.75rem; color: #888;">Non-volatile, penyimpanan permanen</div>
+                    <div class="info-item" id="storage-status" style="margin-top: 10px; font-size: 0.8rem; color: #00d4ff;">
+                        📁 Program tersimpan
+                    </div>
+                </div>
+
+                <svg class="bus-container" id="busContainer">
+                    <defs>
+                        <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                            <polygon points="0 0, 10 3, 0 6" fill="rgba(0, 255, 255, 0.6)" />
+                        </marker>
+                    </defs>
+                </svg>
+
+                <div class="token" id="token"></div>
+            </div>
+
+            <div class="controls">
+                <button class="btn" id="loadBtn">💾 Load Program</button>
+                <button class="btn" id="playBtn">▶️ Play</button>
+                <button class="btn" id="stepBtn">⏭️ Step</button>
+                <button class="btn" id="resetBtn">🔄 Reset</button>
+                <button class="btn" id="saveBtn">💿 Save to Storage</button>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <div class="info-section">
+                <div class="status" id="status">IDLE</div>
+            </div>
+
+            <div class="info-section">
+                <h3>🔄 Tahapan Proses</h3>
+                <div class="phase-tracker">
+                    <div class="phase-item" id="phase-0">
+                        <div class="phase-number">1</div>
+                        <div class="phase-content">
+                            <div class="phase-title">FETCH</div>
+                            <div class="phase-desc">Mengambil instruksi dari memory ke IR</div>
+                        </div>
+                        <div class="phase-icon">📥</div>
+                    </div>
+                    <div class="phase-item" id="phase-1">
+                        <div class="phase-number">2</div>
+                        <div class="phase-content">
+                            <div class="phase-title">DECODE</div>
+                            <div class="phase-desc">Menginterpretasi instruksi di Control Unit</div>
+                        </div>
+                        <div class="phase-icon">🔍</div>
+                    </div>
+                    <div class="phase-item" id="phase-2">
+                        <div class="phase-number">3</div>
+                        <div class="phase-content">
+                            <div class="phase-title">EXECUTE</div>
+                            <div class="phase-desc">Menjalankan operasi di ALU/Register</div>
+                        </div>
+                        <div class="phase-icon">⚡</div>
+                    </div>
+                    <div class="phase-item" id="phase-3">
+                        <div class="phase-number">4</div>
+                        <div class="phase-content">
+                            <div class="phase-title">WRITEBACK</div>
+                            <div class="phase-desc">Menyimpan hasil ke memory/output</div>
+                        </div>
+                        <div class="phase-icon">💾</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <h3>📝 Detail Eksekusi</h3>
+                <div class="info-item" id="executionDetail">
+                    <strong>Status:</strong> Siap memulai
+                </div>
+                <div class="info-item" style="background: rgba(0, 100, 150, 0.2); margin-top: 10px; padding: 12px;">
+                    <div style="font-size: 0.8rem; color: #00d4ff; margin-bottom: 8px; font-weight: 600;">📊 Progress Eksekusi:</div>
+                    <div id="executionProgress" style="font-size: 0.75rem; line-height: 1.6; color: #d0d0d0;">
+                        Belum ada instruksi yang dieksekusi
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <h3>📊 Registers</h3>
+                <div class="info-item"><strong>PC:</strong> <span id="pc-info">0x00</span></div>
+                <div class="info-item"><strong>IR:</strong> <span id="ir-info">-</span></div>
+                <div class="info-item"><strong>ACC:</strong> <span id="acc-info">0</span></div>
+            </div>
+
+            <div class="info-section">
+                <h3>💾 Memory Contents</h3>
+                <div class="memory-grid" id="memoryGrid"></div>
+            </div>
+
+            <div class="info-section">
+                <h3>📤 Output Log</h3>
+                <div class="info-item" id="outputLog">-</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State Management
+        const state = {
+            memory: [
+                { addr: 0x00, value: 'LOAD 0x05' },
+                { addr: 0x01, value: 'ADD 0x06' },
+                { addr: 0x02, value: 'STORE 0x07' },
+                { addr: 0x03, value: 'HLT' },
+                { addr: 0x04, value: 0 },
+                { addr: 0x05, value: 10 },
+                { addr: 0x06, value: 5 },
+                { addr: 0x07, value: 0 }
+            ],
+            secondaryStorage: [
+                { addr: 0x00, value: 'LOAD 0x05' },
+                { addr: 0x01, value: 'ADD 0x06' },
+                { addr: 0x02, value: 'STORE 0x07' },
+                { addr: 0x03, value: 'HLT' },
+                { addr: 0x04, value: 0 },
+                { addr: 0x05, value: 10 },
+                { addr: 0x06, value: 5 },
+                { addr: 0x07, value: 0 }
+            ],
+            pc: 0,
+            ir: null,
+            acc: 0,
+            phase: 0, // 0: Fetch, 1: Decode, 2: Execute, 3: Writeback
+            running: false,
+            halted: false,
+            executionLog: [],
+            programLoaded: true
+        };
+
+        const phases = ['FETCH', 'DECODE', 'EXECUTE', 'WRITEBACK'];
+
+        // Initialize
+        function init() {
+            updateDisplay();
+            updateMemoryGrid();
+            document.getElementById('loadBtn').addEventListener('click', loadProgram);
+            document.getElementById('playBtn').addEventListener('click', togglePlay);
+            document.getElementById('stepBtn').addEventListener('click', step);
+            document.getElementById('resetBtn').addEventListener('click', reset);
+            document.getElementById('saveBtn').addEventListener('click', saveToStorage);
+
+            document.addEventListener('keydown', (e) => {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    togglePlay();
+                } else if (e.code === 'ArrowRight') {
+                    step();
+                } else if (e.code === 'KeyR') {
+                    reset();
+                } else if (e.code === 'KeyL') {
+                    loadProgram();
+                } else if (e.code === 'KeyS') {
+                    saveToStorage();
+                }
+            });
+        }
+
+        function updateDisplay() {
+            document.getElementById('pc-display').textContent = `0x${state.pc.toString(16).padStart(2, '0').toUpperCase()}`;
+            document.getElementById('ir-display').textContent = state.ir || '-';
+            document.getElementById('acc-display').textContent = state.acc;
+
+            document.getElementById('pc-info').textContent = `0x${state.pc.toString(16).padStart(2, '0').toUpperCase()}`;
+            document.getElementById('ir-info').textContent = state.ir || '-';
+            document.getElementById('acc-info').textContent = state.acc;
+
+            document.getElementById('status').textContent = state.halted ? 'HALTED' : phases[state.phase];
+            
+            // Update phase tracker
+            updatePhaseTracker();
+        }
+
+        function updatePhaseTracker() {
+            for (let i = 0; i < 4; i++) {
+                const phaseEl = document.getElementById(`phase-${i}`);
+                phaseEl.classList.remove('active', 'completed');
+                
+                if (i === state.phase && !state.halted) {
+                    phaseEl.classList.add('active');
+                } else if (i < state.phase && !state.halted) {
+                    phaseEl.classList.add('completed');
+                }
+            }
+        }
+
+        function updateExecutionDetail(message) {
+            document.getElementById('executionDetail').innerHTML = `<strong>Status:</strong> ${message}`;
+            
+            // Update execution progress
+            const progressDiv = document.getElementById('executionProgress');
+            if (state.executionLog.length > 0) {
+                const lastFive = state.executionLog.slice(-5);
+                progressDiv.innerHTML = lastFive.map((log, idx) => 
+                    `<div style="margin-bottom: 4px; ${idx === lastFive.length - 1 ? 'color: #00f5ff; font-weight: 600;' : ''}">
+                        ${log}
+                    </div>`
+                ).join('');
+            } else {
+                progressDiv.innerHTML = 'Belum ada instruksi yang dieksekusi';
+            }
+        }
+
+        async function loadProgram() {
+            if (state.running) {
+                alert('⚠️ Hentikan eksekusi terlebih dahulu!');
+                return;
+            }
+
+            highlightComponent('secondary');
+            document.getElementById('storage-status').textContent = '📤 Memuat program...';
+            
+            await new Promise(resolve => setTimeout(resolve, 500));
+            await animateToken('secondary', 'memory');
+            
+            // Copy program from secondary storage to memory
+            state.memory = JSON.parse(JSON.stringify(state.secondaryStorage));
+            state.programLoaded = true;
+            
+            updateMemoryGrid();
+            document.getElementById('storage-status').textContent = '✅ Program dimuat ke RAM';
+            
+            const loadMsg = '💾 LOAD: Program dimuat dari Secondary Storage ke Main Memory';
+            state.executionLog.push(loadMsg);
+            updateExecutionDetail(loadMsg);
+            
+            highlightComponent('memory');
+            await new Promise(resolve => setTimeout(resolve, 800));
+            highlightComponent(null);
+            
+            setTimeout(() => {
+                document.getElementById('storage-status').textContent = '📁 Program tersimpan';
+            }, 2000);
+        }
+
+        async function saveToStorage() {
+            if (state.running) {
+                alert('⚠️ Hentikan eksekusi terlebih dahulu!');
+                return;
+            }
+
+            highlightComponent('memory');
+            document.getElementById('storage-status').textContent = '📥 Menyimpan data...';
+            
+            await new Promise(resolve => setTimeout(resolve, 500));
+            await animateToken('memory', 'secondary');
+            
+            // Save current memory state to secondary storage
+            state.secondaryStorage = JSON.parse(JSON.stringify(state.memory));
+            
+            highlightComponent('secondary');
+            document.getElementById('storage-status').textContent = '✅ Data tersimpan permanen';
+            
+            const saveMsg = '💿 SAVE: Data dari Main Memory disimpan ke Secondary Storage';
+            state.executionLog.push(saveMsg);
+            updateExecutionDetail(saveMsg);
+            
+            await new Promise(resolve => setTimeout(resolve, 800));
+            highlightComponent(null);
+            
+            setTimeout(() => {
+                document.getElementById('storage-status').textContent = '📁 Program tersimpan';
+            }, 2000);
+        }
+
+        function updateMemoryGrid() {
+            const grid = document.getElementById('memoryGrid');
+            grid.innerHTML = '';
+            state.memory.forEach(item => {
+                const addr = document.createElement('div');
+                addr.className = 'memory-addr';
+                addr.textContent = `0x${item.addr.toString(16).padStart(2, '0').toUpperCase()}:`;
+                
+                const value = document.createElement('div');
+                value.className = 'memory-value';
+                value.textContent = item.value;
+                
+                grid.appendChild(addr);
+                grid.appendChild(value);
+            });
+        }
+
+        function highlightComponent(id) {
+            document.querySelectorAll('.component').forEach(c => c.classList.remove('active'));
+            if (id) document.getElementById(id).classList.add('active');
+        }
+
+        async function animateToken(fromId, toId) {
+            const token = document.getElementById('token');
+            const from = document.getElementById(fromId).getBoundingClientRect();
+            const to = document.getElementById(toId).getBoundingClientRect();
+            const container = document.getElementById('architecture').getBoundingClientRect();
+
+            const startX = from.left + from.width / 2 - container.left;
+            const startY = from.top + from.height / 2 - container.top;
+            const endX = to.left + to.width / 2 - container.left;
+            const endY = to.top + to.height / 2 - container.top;
+
+            token.style.left = `${startX}px`;
+            token.style.top = `${startY}px`;
+            token.style.opacity = '1';
+
+            await new Promise(resolve => setTimeout(resolve, 50));
+
+            token.style.left = `${endX}px`;
+            token.style.top = `${endY}px`;
+
+            await new Promise(resolve => setTimeout(resolve, 500));
+
+            token.style.opacity = '0';
+            await new Promise(resolve => setTimeout(resolve, 300));
+        }
+
+        async function executeCycle() {
+            if (state.halted) return;
+
+            switch (state.phase) {
+                case 0: // FETCH
+                    highlightComponent('memory');
+                    await animateToken('memory', 'cpu');
+                    state.ir = state.memory[state.pc].value;
+                    updateDisplay();
+                    const fetchMsg = `📥 FETCH: Instruksi "${state.ir}" diambil dari alamat 0x${state.pc.toString(16).padStart(2, '0').toUpperCase()}`;
+                    state.executionLog.push(fetchMsg);
+                    updateExecutionDetail(fetchMsg);
+                    state.phase = 1;
+                    break;
+
+                case 1: // DECODE
+                    highlightComponent('cpu');
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    updateDisplay();
+                    const decodeMsg = `🔍 DECODE: Interpretasi instruksi "${state.ir}"`;
+                    state.executionLog.push(decodeMsg);
+                    updateExecutionDetail(decodeMsg);
+                    state.phase = 2;
+                    break;
+
+                case 2: // EXECUTE
+                    highlightComponent('cpu');
+                    const instruction = state.ir;
+                    let executeMsg = '';
+                    
+                    if (instruction === 'HLT') {
+                        state.halted = true;
+                        state.running = false;
+                        document.getElementById('playBtn').textContent = '▶️ Play';
+                        document.getElementById('output-display').textContent = '✅ Program selesai';
+                        document.getElementById('outputLog').textContent = 'Program HALTED';
+                        executeMsg = '⏹️ EXECUTE: Program dihentikan (HLT)';
+                        state.executionLog.push(executeMsg);
+                        updateExecutionDetail(executeMsg);
+                    } else if (typeof instruction === 'string' && instruction.startsWith('LOAD')) {
+                        const addr = parseInt(instruction.split(' ')[1]);
+                        const value = state.memory.find(m => m.addr === addr).value;
+                        state.acc = value;
+                        executeMsg = `⚡ EXECUTE: LOAD ${value} dari 0x${addr.toString(16).padStart(2, '0').toUpperCase()} → ACC = ${state.acc}`;
+                        state.executionLog.push(executeMsg);
+                        updateExecutionDetail(executeMsg);
+                    } else if (typeof instruction === 'string' && instruction.startsWith('ADD')) {
+                        const addr = parseInt(instruction.split(' ')[1]);
+                        const value = state.memory.find(m => m.addr === addr).value;
+                        const oldAcc = state.acc;
+                        state.acc += value;
+                        executeMsg = `⚡ EXECUTE: ADD ${value} → ACC = ${oldAcc} + ${value} = ${state.acc}`;
+                        state.executionLog.push(executeMsg);
+                        updateExecutionDetail(executeMsg);
+                    } else if (typeof instruction === 'string' && instruction.startsWith('STORE')) {
+                        const addr = parseInt(instruction.split(' ')[1]);
+                        const memItem = state.memory.find(m => m.addr === addr);
+                        memItem.value = state.acc;
+                        updateMemoryGrid();
+                        executeMsg = `⚡ EXECUTE: STORE ACC(${state.acc}) → 0x${addr.toString(16).padStart(2, '0').toUpperCase()}`;
+                        state.executionLog.push(executeMsg);
+                        updateExecutionDetail(executeMsg);
+                    }
+                    
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    updateDisplay();
+                    state.phase = 3;
+                    break;
+
+                case 3: // WRITEBACK
+                    highlightComponent('cpu');
+                    let writeMsg = '';
+                    
+                    if (!state.halted) {
+                        const instruction = state.ir;
+                        
+                        if (typeof instruction === 'string' && instruction.startsWith('STORE')) {
+                            // Writeback untuk STORE: tulis ke memory dan output
+                            await animateToken('cpu', 'memory');
+                            const addr = parseInt(instruction.split(' ')[1]);
+                            writeMsg = `💾 WRITEBACK: Hasil ${state.acc} ditulis ke Memory[0x${addr.toString(16).padStart(2, '0').toUpperCase()}]`;
+                            state.executionLog.push(writeMsg);
+                            updateExecutionDetail(writeMsg);
+                            
+                            await new Promise(resolve => setTimeout(resolve, 300));
+                            
+                            // Tampilkan juga ke output
+                            highlightComponent('output');
+                            await animateToken('memory', 'output');
+                            document.getElementById('output-display').textContent = `Nilai ${state.acc} disimpan ke 0x${addr.toString(16).padStart(2, '0').toUpperCase()}`;
+                            document.getElementById('outputLog').textContent = `STORE: ${state.acc} → 0x${addr.toString(16).padStart(2, '0').toUpperCase()}`;
+                            
+                            const outputMsg = `📤 OUTPUT: Menampilkan hasil operasi STORE`;
+                            state.executionLog.push(outputMsg);
+                            updateExecutionDetail(outputMsg);
+                        } else if (typeof instruction === 'string' && instruction.startsWith('LOAD')) {
+                            // Writeback untuk LOAD: update register
+                            writeMsg = `💾 WRITEBACK: ACC diperbarui dengan nilai ${state.acc}`;
+                            state.executionLog.push(writeMsg);
+                            updateExecutionDetail(writeMsg);
+                            await new Promise(resolve => setTimeout(resolve, 500));
+                        } else if (typeof instruction === 'string' && instruction.startsWith('ADD')) {
+                            // Writeback untuk ADD: update register
+                            writeMsg = `💾 WRITEBACK: ACC berisi hasil penjumlahan = ${state.acc}`;
+                            state.executionLog.push(writeMsg);
+                            updateExecutionDetail(writeMsg);
+                            await new Promise(resolve => setTimeout(resolve, 500));
+                        } else {
+                            writeMsg = `💾 WRITEBACK: Menyelesaikan siklus instruksi`;
+                            state.executionLog.push(writeMsg);
+                            updateExecutionDetail(writeMsg);
+                            await new Promise(resolve => setTimeout(resolve, 500));
+                        }
+                        
+                        // Increment PC setelah writeback
+                        state.pc++;
+                        const pcMsg = `🔢 PC diperbarui: 0x${(state.pc - 1).toString(16).padStart(2, '0').toUpperCase()} → 0x${state.pc.toString(16).padStart(2, '0').toUpperCase()}`;
+                        state.executionLog.push(pcMsg);
+                        updateExecutionDetail(pcMsg);
+                    } else {
+                        writeMsg = `💾 WRITEBACK: Program selesai (HALTED)`;
+                        state.executionLog.push(writeMsg);
+                        updateExecutionDetail(writeMsg);
+                        await new Promise(resolve => setTimeout(resolve, 500));
+                    }
+                    
+                    state.phase = 0;
+                    updateDisplay();
+                    highlightComponent(null);
+                    break;
+            }
+        }
+
+        async function step() {
+            if (!state.halted) {
+                await executeCycle();
+            }
+        }
+
+        async function togglePlay() {
+            state.running = !state.running;
+            const btn = document.getElementById('playBtn');
+            btn.textContent = state.running ? '⏸️ Pause' : '▶️ Play';
+
+            while (state.running && !state.halted) {
+                await executeCycle();
+                await new Promise(resolve => setTimeout(resolve, 800));
+            }
+        }
+
+        function reset() {
+            state.pc = 0;
+            state.ir = null;
+            state.acc = 0;
+            state.phase = 0;
+            state.running = false;
+            state.halted = false;
+            state.executionLog = [];
+            
+            state.memory[7].value = 0;
+            
+            document.getElementById('playBtn').textContent = '▶️ Play';
+            document.getElementById('output-display').textContent = 'Menunggu...';
+            document.getElementById('outputLog').textContent = '-';
+            
+            // Reset phase tracker
+            for (let i = 0; i < 4; i++) {
+                document.getElementById(`phase-${i}`).classList.remove('active', 'completed');
+            }
+            
+            // Reset execution detail
+            document.getElementById('executionDetail').innerHTML = '<strong>Status:</strong> Siap memulai';
+            document.getElementById('executionProgress').innerHTML = 'Belum ada instruksi yang dieksekusi';
+            
+            highlightComponent(null);
+            updateDisplay();
+            updateMemoryGrid();
+        }
+
+        init();
+    </script>
+</body>
+</html>
